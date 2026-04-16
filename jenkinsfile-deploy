@@ -24,7 +24,7 @@ pipeline {
             steps { sh 'terraform init' }
         }
         stage('Apply') {
-            steps { sh 'terraform destroy -auto-approve $TF_PLAN_NAME' }
+            steps { sh 'terraform destroy -auto-approve' }
         }
     }
 }
