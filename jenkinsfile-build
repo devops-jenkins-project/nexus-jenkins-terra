@@ -1,0 +1,30 @@
+pipeline {
+    agent any
+
+    environment {
+        GIT_REPO = "https://github.com/devops-jenkins-project/nexus-jenkins-terra.git"
+        BRANCH = "dev"
+        NEXUS_URL = "http://192.168.88.158:8081/repository/terraformartifacts"
+        TF_PLAN_NAME = "tfplan-dev-v1"
+    }
+
+    stages {
+        stage('Checkout Code') {
+            steps { git branch: "${BRANCH}", url: "${GIT_REPO}" }
+        }
+        stage('Terraform Init') {
+            steps { sh 'terraform init' } // No S3 backend needed!
+        }
+        stage('Terraform Plan') {
+            steps { sh 'terraform plan -out=$TF_PLAN_NAME' }
+        }
+        stage('Push Artifact to Nexus') {
+            steps {
+                // Notice the updated credentialsId below!
+                withCredentials([usernamePassword(credentialsId: 'nexus-creds', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
+                    sh 'curl -v -u $USER:$PASS --upload-file $TF_PLAN_NAME $NEXUS_URL/$TF_PLAN_NAME'
+                }
+            }
+        }
+    }
+}
